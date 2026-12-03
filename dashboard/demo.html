@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPG-274 · ODD Safety Framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* shadcn/ui Dark Zinc + Frosted Glass Tokens */
+  :root {
+    --bg: #09090b;
+    --bg-dot: rgba(255, 255, 255, 0.05);
+    --card: rgba(24, 24, 27, 0.56);
+    --card-hover: rgba(30, 30, 35, 0.72);
+    --surface: rgba(24, 24, 27, 0.72);
+    --surface-2: rgba(39, 39, 42, 0.85);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-hover: rgba(255, 255, 255, 0.22);
+    --fg: #fafafa;
+    --fg-2: #d4d4d8;
+    --muted: #a1a1aa;
+    --primary: #fafafa;
+    --primary-fg: #09090b;
+    --ring: rgba(250, 250, 250, 0.25);
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --heading-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --ease: ease-in-out;
+    --shadow: 0 10px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --shadow-hover: 0 22px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  body.light {
+    --bg: #f4f5f7;
+    --bg-dot: rgba(9, 9, 11, 0.05);
+    --card: rgba(255, 255, 255, 0.66);
+    --card-hover: rgba(255, 255, 255, 0.86);
+    --surface: rgba(255, 255, 255, 0.74);
+    --surface-2: rgba(228, 228, 231, 0.85);
+    --border: rgba(255, 255, 255, 0.9);
+    --border-hover: rgba(24, 24, 27, 0.22);
+    --fg: #09090b;
+    --fg-2: #27272a;
+    --muted: #71717a;
+    --primary: #18181b;
+    --primary-fg: #fafafa;
+    --ring: rgba(24, 24, 27, 0.16);
+    --shadow: 0 8px 28px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --shadow-hover: 0 18px 40px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  h1, h2, h3, h4, .card-title, .node-title {
+    font-family: var(--heading-font);
+  }
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg);
+    color: var(--fg);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    transition: background-color .3s ease-in-out, color .3s ease-in-out;
+  }
+
+  /* Ambient monochrome backdrop so frosted glass blur visibly refracts */
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+    background-size: 24px 24px;
+    overflow: hidden;
+  }
+  .ambient-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.28;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .g1 { width: 520px; height: 520px; background: #52525b; top: -140px; left: -120px; }
+  .g2 { width: 460px; height: 460px; background: #3f3f46; top: 35%; right: -100px; animation-delay: -6s; }
+  .g3 { width: 420px; height: 420px; background: #27272a; bottom: -140px; left: 25%; animation-delay: -12s; }
+  body.light .g1 { background: #cbd5e1; opacity: 0.55; }
+  body.light .g2 { background: #e2e8f0; opacity: 0.65; }
+  body.light .g3 { background: #dbeafe; opacity: 0.5; }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(32px, -24px) scale(1.08); }
+  }
+
+  /* Sticky Frosted Glass Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(9, 9, 11, 0.64);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border-bottom: 1px solid var(--border);
+  }
+  body.light header { background: rgba(255, 255, 255, 0.68); }
+
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--primary); color: var(--primary-fg);
+    display: grid; place-items: center;
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    transition: transform .3s ease-in-out;
+  }
+  .brand:hover .brand-logo { transform: scale(1.08); }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  /* Tabs */
+  .tabs-list {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    padding: 3px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .tab-trigger {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .25s ease-in-out;
+  }
+  .tab-trigger:hover { color: var(--fg); transform: scale(1.03); }
+  .tab-trigger.active {
+    background: var(--surface-2);
+    color: var(--fg);
+    font-weight: 600;
+  }
+  body.light .tab-trigger.active { background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+  .header-right { display: flex; align-items: center; gap: 8px; }
+
+  /* Badges & Buttons */
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 9999px;
+    padding: 3px 10px;
+    font-size: 11.5px; font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg-2);
+    white-space: nowrap;
+  }
+  .badge-solid { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+  .badge-green { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.32); color: #34d399; }
+  .badge-amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.32); color: #fbbf24; }
+  .badge-red   { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.32); color: #f87171; }
+  body.light .badge-green { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+  body.light .badge-amber { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+  body.light .badge-red   { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
+  .dot.ready { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border-radius: 9999px; font-size: 12.5px; font-weight: 600;
+    font-family: inherit; height: 34px; padding: 0 15px;
+    cursor: pointer; border: 1px solid transparent;
+    text-decoration: none;
+    transition: transform .25s ease-in-out, background .2s ease-in-out, border-color .2s ease-in-out, box-shadow .25s ease-in-out;
+  }
+  .btn:hover:not(:disabled) { transform: scale(1.04); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: var(--primary-fg); }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(255, 255, 255, 0.14); }
+  .btn-secondary { background: var(--surface-2); color: var(--fg); border-color: var(--border); }
+  .btn-secondary:hover:not(:disabled) { border-color: var(--border-hover); }
+  .btn-outline { background: transparent; color: var(--fg); border-color: var(--border); }
+  .btn-outline:hover:not(:disabled) { background: var(--surface); border-color: var(--border-hover); }
+
+  /* Main Container */
+  main { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 22px 24px 80px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: panelIn .35s ease-in-out; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Frosted Glass Cards + Ease-In-Out Hover Zoom */
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    transition: transform .32s ease-in-out, box-shadow .32s ease-in-out, border-color .25s ease-in-out, background .25s ease-in-out;
+  }
+  .card-hover:hover {
+    transform: scale(1.012) translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--border-hover);
+    background: var(--card-hover);
+  }
+  .card-header { padding: 18px 20px 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .card-title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+  .card-desc { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .card-content { padding: 10px 20px 20px; }
+
+  /* NEW WORKSPACE SPLIT: Left (Upload + Samples bottom + Stage Results) | Right (Top-to-Bottom Pipeline Rail) */
+  .workspace-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) {
+    .workspace-split { grid-template-columns: 1fr; }
+  }
+  .left-col { display: flex; flex-direction: column; gap: 16px; }
+  .right-rail {
+    position: sticky;
+    top: 76px;
+  }
+
+  /* Drop Zone */
+  .drop-zone {
+    border: 1px dashed var(--border-hover);
+    border-radius: 12px;
+    padding: 26px 16px;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.03);
+    transition: transform .3s ease-in-out, border-color .25s ease-in-out, background .25s ease-in-out;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--fg);
+    background: rgba(255, 255, 255, 0.07);
+    transform: scale(1.015);
+  }
+  body.light .drop-zone:hover, body.light .drop-zone.dragover { background: rgba(255, 255, 255, 0.85); }
+  .drop-zone input { display: none; }
+  .upload-icon {
+    width: 40px; height: 40px; margin: 0 auto 10px;
+    border-radius: 10px; background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--fg);
+    transition: transform .3s ease-in-out;
+  }
+  .drop-zone:hover .upload-icon { transform: scale(1.12) translateY(-2px); }
+
+  /* Sample Road Cards (Bottom of Upload Card) with Hover Zoom-In / Zoom-Out */
+  .samples-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+  @media (max-width: 640px) { .samples-grid { grid-template-columns: repeat(2, 1fr); } }
+  .sample-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    transition: transform .32s ease-in-out, box-shadow .32s ease-in-out, border-color .25s ease-in-out;
+  }
+  .sample-card:hover {
+    transform: scale(1.055) translateY(-3px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--fg);
+    z-index: 4;
+  }
+  .sample-img-wrap { height: 84px; overflow: hidden; background: var(--surface-2); }
+  .sample-card img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .4s ease-in-out;
+  }
+  .sample-card:hover img { transform: scale(1.14); }
+  .sample-name {
+    padding: 5px 8px; font-size: 10.5px; font-family: var(--mono);
+    color: var(--muted); border-top: 1px solid var(--border);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* RIGHT RAIL: Top-to-Bottom Vertical Pipeline Flow */
+  .vflow-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 24px;
+    margin-top: 10px;
+  }
+  .vflow-line-bg {
+    position: absolute;
+    left: 7px;
+    top: 18px;
+    bottom: 18px;
+    width: 3px;
+    border-radius: 9999px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .vflow-line-fill {
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(180deg, #fafafa, #a1a1aa);
+    transition: height .6s ease-in-out;
+    border-radius: 9999px;
+  }
+  body.light .vflow-line-fill { background: linear-gradient(180deg, #18181b, #52525b); }
+
+  .stage-node {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    cursor: pointer;
+    transition: transform .3s ease-in-out, box-shadow .3s ease-in-out, border-color .25s ease-in-out, background .25s ease-in-out;
+  }
+  /* Connector dot on the left rail */
+  .stage-node::before {
+    content: "";
+    position: absolute;
+    left: -21px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 2px solid var(--border-hover);
+    transition: all .3s ease-in-out;
+  }
+  .stage-node:hover {
+    transform: scale(1.035) translateX(3px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--border-hover);
+    z-index: 3;
+  }
+  .stage-node.processing {
+    border-color: var(--fg);
+    background: rgba(250, 250, 250, 0.09);
+    box-shadow: 0 0 0 2px var(--ring);
+    transform: scale(1.03) translateX(4px);
+    animation: nodePulse 1.4s ease-in-out infinite;
+  }
+  body.light .stage-node.processing { background: rgba(255, 255, 255, 0.95); }
+  .stage-node.processing::before {
+    background: var(--fg);
+    border-color: var(--fg);
+    box-shadow: 0 0 12px var(--ring);
+    transform: translateY(-50%) scale(1.25);
+  }
+  @keyframes nodePulse {
+    0%, 100% { box-shadow: 0 0 0 2px var(--ring); }
+    50% { box-shadow: 0 0 0 5px var(--ring); }
+  }
+  .stage-node.done { border-color: rgba(16, 185, 129, 0.45); }
+  .stage-node.done::before { background: #10b981; border-color: #10b981; }
+  .stage-node.warn { border-color: rgba(245, 158, 11, 0.55); }
+  .stage-node.warn::before { background: #f59e0b; border-color: #f59e0b; }
+  .stage-node.crit { border-color: rgba(239, 68, 68, 0.6); }
+  .stage-node.crit::before { background: #ef4444; border-color: #ef4444; }
+
+  .node-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .node-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .node-idx {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 2px 7px; border-radius: 6px;
+    background: var(--surface-2); color: var(--muted); flex-shrink: 0;
+  }
+  .stage-node.done .node-idx { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  .stage-node.warn .node-idx { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+  .stage-node.crit .node-idx { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+  body.light .stage-node.done .node-idx { color: #047857; }
+  body.light .stage-node.warn .node-idx { color: #b45309; }
+  body.light .stage-node.crit .node-idx { color: #b91c1c; }
+
+  .node-title { font-size: 12.5px; font-weight: 600; color: var(--fg); }
+  .node-sub { font-size: 11px; font-family: var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 135px; text-align: right; }
+
+  .showcase-timer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* Stage Detail Cards */
+  .stage-stack { display: flex; flex-direction: column; gap: 16px; }
+  .stage-panel { display: none; }
+  .stage-panel.visible { display: block; animation: cardReveal .48s ease-in-out; }
+  @keyframes cardReveal {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  .stage-head-left { display: flex; align-items: center; gap: 9px; }
+
+  /* Visual Triad with Ease-In-Out Hover Zoom */
+  .triad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 780px) { .triad-grid { grid-template-columns: 1fr; } }
+  .vis-box {
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px;
+    background: var(--surface);
+    cursor: zoom-in;
+    transition: transform .34s ease-in-out, box-shadow .34s ease-in-out, border-color .25s ease-in-out;
+  }
+  .vis-box:hover {
+    transform: scale(1.04) translateY(-3px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--fg);
+    z-index: 4;
+  }
+  .vis-img-wrap { overflow: hidden; border-radius: 8px; background: #09090b; }
+  .vis-box img {
+    width: 100%; max-height: 220px; object-fit: contain; display: block;
+    transition: transform .42s ease-in-out;
+  }
+  .vis-box:hover img { transform: scale(1.1); }
+  .vis-cap { font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 8px; text-align: center; }
+
+  .seg-bar { display: flex; height: 9px; border-radius: 9999px; overflow: hidden; margin: 14px 0 8px; border: 1px solid var(--border); }
+  .legend-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .legend-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; color: var(--fg-2);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 3px 9px; border-radius: 9999px;
+    transition: transform .25s ease-in-out;
+  }
+  .legend-chip:hover { transform: scale(1.06); border-color: var(--border-hover); }
+  .swatch { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* 22 ODD Grid */
+  .odd22-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+  @media (max-width: 780px) { .odd22-groups { grid-template-columns: 1fr; } }
+  .odd-group { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: rgba(255, 255, 255, 0.02); }
+  body.light .odd-group { background: rgba(255, 255, 255, 0.5); }
+  .odd-group-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+  .odd-items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .odd-kv {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 11px;
+    transition: transform .28s ease-in-out, box-shadow .28s ease-in-out, border-color .22s ease-in-out;
+  }
+  .odd-kv:hover {
+    transform: scale(1.045) translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--border-hover);
+    z-index: 2;
+  }
+  .odd-kv .k { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .odd-kv .v { font-size: 14px; font-weight: 600; font-family: var(--mono); font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Monochrome Meters */
+  .meter { margin: 10px 0; }
+  .meter-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 500; margin-bottom: 4px; color: var(--fg-2); }
+  .meter-bg { height: 8px; background: var(--surface-2); border-radius: 9999px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #a1a1aa, #fafafa); transition: width .8s ease-in-out; }
+  body.light .meter-fill { background: linear-gradient(90deg, #52525b, #18181b); }
+
+  /* Decision Gauge & SAE Strip */
+  .decision-grid { display: grid; grid-template-columns: 205px 1fr; gap: 22px; align-items: center; }
+  @media (max-width: 780px) { .decision-grid { grid-template-columns: 1fr; } }
+  .gauge-wrap {
+    position: relative; width: 184px; height: 184px; margin: 0 auto;
+    display: grid; place-items: center;
+    transition: transform .32s ease-in-out;
+  }
+  .gauge-wrap:hover { transform: scale(1.06); }
+  .gauge-text { position: absolute; text-align: center; }
+  .gauge-val { font-size: 34px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; line-height: 1; }
+  .gauge-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+
+  .sae-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .sae-node {
+    padding: 5px 11px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    transition: all .28s ease-in-out;
+  }
+  .sae-node:hover { transform: scale(1.05); }
+  .sae-node.active {
+    background: var(--primary); color: var(--primary-fg);
+    border-color: var(--primary); font-weight: 600;
+    transform: scale(1.05); box-shadow: var(--shadow-hover);
+  }
+  .sae-arrow { color: var(--muted); font-size: 12px; opacity: 0.5; }
+
+  /* Tables */
+  .table-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left; padding: 9px 12px;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .04em;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background .2s ease-in-out; }
+  tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+  body.light tbody tr:hover { background: #f4f4f5; }
+  tr.active-row { background: rgba(250, 250, 250, 0.09) !important; font-weight: 600; }
+
+  /* Scenarios & Logs */
+  .scenario-list { display: flex; flex-direction: column; gap: 7px; }
+  .sc-btn {
+    text-align: left; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 13px; color: var(--fg); cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-family: inherit; transition: all .25s ease-in-out;
+  }
+  .sc-btn:hover { transform: scale(1.02); border-color: var(--border-hover); }
+  .sc-btn.active { border-color: var(--fg); background: var(--surface-2); }
+  .log-box {
+    background: rgba(9, 9, 11, 0.72); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; font-family: var(--mono); font-size: 12px; line-height: 1.75;
+    color: #e4e4e7; white-space: pre-wrap; overflow-x: auto;
+  }
+  body.light .log-box { background: rgba(255, 255, 255, 0.78); color: #18181b; }
+
+  /* Summary Stats */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 760px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat-tile {
+    background: var(--card); backdrop-filter: blur(18px); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow);
+    transition: transform .28s ease-in-out, box-shadow .28s ease-in-out, border-color .22s ease-in-out;
+  }
+  .stat-tile:hover { transform: scale(1.04) translateY(-2px); box-shadow: var(--shadow-hover); border-color: var(--border-hover); }
+  .stat-tile .sv { font-size: 28px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .stat-tile .sk { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 500; }
+
+  /* Dialog Zoom Lightbox */
+  .dialog-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(9, 9, 11, 0.72);
+    backdrop-filter: blur(14px);
+    display: none; place-items: center; padding: 24px;
+    cursor: zoom-out;
+  }
+  .dialog-overlay.open { display: grid; animation: dlgFade .25s ease-in-out; }
+  @keyframes dlgFade { from { opacity: 0; } to { opacity: 1; } }
+  .dialog-content {
+    background: var(--card-hover);
+    backdrop-filter: blur(22px);
+    border: 1px solid var(--border-hover);
+    border-radius: 16px; padding: 14px;
+    max-width: 760px; width: 100%;
+    box-shadow: var(--shadow-hover); text-align: center;
+    animation: dlgPop .28s ease-in-out;
+  }
+  @keyframes dlgPop { from { transform: scale(0.92); } to { transform: scale(1); } }
+  .dialog-content img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; background: #09090b; }
+  .dialog-cap { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="ambient-bg">
+  <div class="ambient-glow g1"></div>
+  <div class="ambient-glow g2"></div>
+  <div class="ambient-glow g3"></div>
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo">274</div>
+      <div>
+        <h1>Integrated ODD Safety Framework</h1>
+        <p>7-Stage Pipeline · 22 ODD Parameters · SAE J3016 Supervision</p>
+      </div>
+    </div>
+
+    <div class="tabs-list">
+      <button class="tab-trigger active" data-tab="tab-photo">Photo → 7-Stage Flow</button>
+      <button class="tab-trigger" data-tab="tab-drive">Scenarios &amp; 16-Tick Drive</button>
+      <button class="tab-trigger" data-tab="tab-tests">Verification Tests</button>
+    </div>
+
+    <div class="header-right">
+      <span class="badge">
+        <span id="healthDot" class="dot"></span>
+        <span id="healthText">Loading Models…</span>
+      </span>
+      <button id="themeToggle" class="btn btn-outline" type="button">Light Mode</button>
+      <a class="btn btn-secondary" href="index.html">Chandigarh Map →</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: LEFT (UPLOAD + SAMPLES + RESULTS) | RIGHT (TOP-TO-BOTTOM FLOW) ==================== -->
+  <section id="tab-photo" class="tab-panel active">
+    <div class="workspace-split">
+
+      <!-- LEFT COLUMN -->
+      <div class="left-col">
+        <!-- 1. Upload Road Frame -->
+        <div class="card card-hover">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Upload Road Scene</h2>
+              <p class="card-desc">Drop any camera frame to trace it through all 7 pipeline stages</p>
+            </div>
+            <span id="runStatus" class="badge" style="font-family:var(--mono);">Ready</span>
+          </div>
+          <div class="card-content">
+            <div id="dropZone" class="drop-zone">
+              <input id="fileInput" type="file" accept="image/*" />
+              <div class="upload-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>
+                </svg>
+              </div>
+              <div style="font-size:14px;font-weight:600;">Drop a road image here, or click to browse</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px;">Supports JPG, PNG, WEBP</div>
+              <button id="browseBtn" class="btn btn-primary" type="button" style="margin-top:13px;">Select Image</button>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--muted);cursor:pointer;">
+              <input id="monitorToggle" type="checkbox" checked />
+              Run Stage 6 Perturbation Monitor (4 checks)
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. IDD Sample Road Frames (AT THE BOTTOM OF UPLOAD ROAD FRAME) -->
+        <div class="card card-hover">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">IDD Sample Road Frames</h2>
+              <p class="card-desc">Hover to zoom · Click any road frame to run the 7-stage pipeline</p>
+            </div>
+          </div>
+          <div class="card-content">
+            <div id="samplesGrid" class="samples-grid">
+              <div style="grid-column:1/-1;font-size:12.5px;color:var(--muted);padding:16px 0;">Loading sample frames…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Detailed Stage Cards Reveal Here -->
+        <div class="stage-stack">
+          <div class="card card-hover stage-panel" id="panel-1"></div>
+          <div class="card card-hover stage-panel" id="panel-2"></div>
+          <div class="two-col">
+            <div class="card card-hover stage-panel" id="panel-3"></div>
+            <div class="card card-hover stage-panel" id="panel-4"></div>
+          </div>
+          <div class="two-col">
+            <div class="card card-hover stage-panel" id="panel-5"></div>
+            <div class="card card-hover stage-panel" id="panel-6"></div>
+          </div>
+          <div class="card card-hover stage-panel" id="panel-7"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: TOP-TO-BOTTOM PIPELINE FLOW RAIL -->
+      <aside class="right-rail">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Pipeline Flow (1 → 7)</h2>
+              <p class="card-desc">Live top-to-bottom request trace</p>
+            </div>
+            <span id="railStageBadge" class="badge" style="font-family:var(--mono);">0 / 7</span>
+          </div>
+          <div class="card-content">
+            <div class="showcase-timer">
+              <span id="timerLabel">Pipeline Status: Idle</span>
+            </div>
+
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+              <button id="btnAutoPlay" class="btn btn-primary" type="button" style="flex:1;" disabled>Auto-Play Flow</button>
+              <button id="btnStepNext" class="btn btn-secondary" type="button" disabled>Next →</button>
+              <button id="btnShowAll" class="btn btn-outline" type="button" disabled>All</button>
+            </div>
+
+            <div class="vflow-wrap">
+              <div class="vflow-line-bg"><div id="vflowFill" class="vflow-line-fill"></div></div>
+
+              <div class="stage-node" data-stage="1">
+                <div class="node-row"><div class="node-left"><span class="node-idx">01</span><span class="node-title">Input Data</span></div><span class="node-sub" id="nsub-1">Idle</span></div>
+              </div>
+              <div class="stage-node" data-stage="2">
+                <div class="node-row"><div class="node-left"><span class="node-idx">02</span><span class="node-title">Perception · 22 ODD</span></div><span class="node-sub" id="nsub-2">Idle</span></div>
+              </div>
+              <div class="stage-node" data-stage="3">
+                <div class="node-row"><div class="node-left"><span class="node-idx">03</span><span class="node-title">Traffic Density</span></div><span class="node-sub" id="nsub-3">Idle</span></div>
+              </div>
+              <div class="stage-node" data-stage="4">
+                <div class="node-row"><div class="node-left"><span class="node-idx">04</span><span class="node-title">Fuzzy Scenario</span></div><span class="node-sub" id="nsub-4">Idle</span></div>
+              </div>
+              <div class="stage-node" data-stage="5">
+                <div class="node-row"><div class="node-left"><span class="node-idx">05</span><span class="node-title">ODD Map &amp; RSS</span></div><span class="node-sub" id="nsub-5">Idle</span></div>
+              </div>
+              <div class="stage-node" data-stage="6">
+                <div class="node-row"><div class="node-left"><span class="node-idx">06</span><span class="node-title">Perf. Monitor</span></div><span class="node-sub" id="nsub-6">Idle</span></div>
+              </div>
+              <div class="stage-node" data-stage="7">
+                <div class="node-row"><div class="node-left"><span class="node-idx">07</span><span class="node-title">Decision &amp; SAE</span></div><span class="node-sub" id="nsub-7">Idle</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: SCENARIOS & 16-TICK DRIVE ==================== -->
+  <section id="tab-drive" class="tab-panel">
+    <div class="two-col" style="margin-bottom:16px;">
+      <div class="card card-hover">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Request-Flow Scenarios</h2>
+            <p class="card-desc">Single feature vector traced through Stages 3 → 7 (demo/flow_trace.py)</p>
+          </div>
+        </div>
+        <div class="card-content">
+          <div id="scenarioList" class="scenario-list">Loading scenarios…</div>
+        </div>
+      </div>
+
+      <div class="card card-hover">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Stage-by-Stage Execution Log</h2>
+            <p class="card-desc">Exact outputs from traffic, fuzzy μ_ODD, copula, RSS, and merge</p>
+          </div>
+        </div>
+        <div class="card-content">
+          <div id="scenarioTraceBox" class="log-box">Select a scenario on the left…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">16-Tick Closed-Loop Drive Simulation</h2>
+          <p class="card-desc">Clear highway → Dense junction → Warning → Punjab smog → Recovery</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnPlayDrive" class="btn btn-primary" type="button">Play 16-Tick Drive</button>
+          <button id="btnResetDrive" class="btn btn-outline" type="button">Reset</button>
+        </div>
+      </div>
+      <div class="card-content">
+        <div id="driveSaeStrip" class="sae-strip" style="margin-bottom:14px;"></div>
+        <div class="table-wrap" style="overflow-x:auto;">
+          <table id="driveTable">
+            <thead>
+              <tr>
+                <th>Tick</th><th>Scenario</th><th>Base Rule</th><th>Copula Region</th>
+                <th>Monitor</th><th>Final Mode</th><th>ADS State</th><th>Speed (m/s)</th><th>RSS d_min (m)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: INTEGRATION TESTS ==================== -->
+  <section id="tab-tests" class="tab-panel">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Integration &amp; Request-Flow Verification (IT-01..IT-18)</h2>
+          <p class="card-desc">Live execution of <code>pytest tests/integration/test_request_flow.py -v</code></p>
+        </div>
+        <button id="btnRunTests" class="btn btn-primary" type="button">Run Integration Tests</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-tile"><div class="sv" style="color:#34d399;" id="tPassed">—</div><div class="sk">Passed</div></div>
+      <div class="stat-tile"><div class="sv" style="color:#f87171;" id="tFailed">—</div><div class="sk">Failed</div></div>
+      <div class="stat-tile"><div class="sv" style="color:#fbbf24;" id="tXfail">—</div><div class="sk">Expected Fail (Known Gap)</div></div>
+      <div class="stat-tile"><div class="sv" id="tTotal">—</div><div class="sk">Total Collected</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Test Cases</h2></div>
+        <div class="card-content" style="max-height:480px;overflow-y:auto;">
+          <div class="table-wrap">
+            <table id="testsTable"><thead><tr><th>Test</th><th>Status</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Pytest Output</h2></div>
+        <div class="card-content">
+          <div id="pytestRawBox" class="log-box" style="max-height:460px;overflow-y:auto;">Open this tab or click "Run Integration Tests" to execute…</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Dialog Zoom Lightbox -->
+<div id="lightbox" class="dialog-overlay" onclick="this.classList.remove('open')">
+  <div class="dialog-content" onclick="event.stopPropagation()">
+    <img id="lbImg" src="" alt="" />
+    <div id="lbCap" class="dialog-cap"></div>
+  </div>
+</div>
+
+<script>
+const themeToggle = document.getElementById('themeToggle');
+themeToggle.addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  themeToggle.textContent = document.body.classList.contains('light') ? 'Dark Mode' : 'Light Mode';
+});
+
+function openZoom(src, caption) {
+  document.getElementById('lbImg').src = src;
+  document.getElementById('lbCap').textContent = caption || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+
+// ==================== TABS ====================
+document.querySelectorAll('.tab-trigger').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-trigger').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'tab-drive' && !flowLoaded) loadFlowTrace();
+    if (btn.dataset.tab === 'tab-tests' && !testsLoaded) runIntegrationTests();
+  });
+});
+
+// ==================== HEALTH POLL ====================
+const healthDot = document.getElementById('healthDot');
+const healthText = document.getElementById('healthText');
+const runStatus = document.getElementById('runStatus');
+
+async function pollHealth() {
+  try {
+    const res = await fetch('/api/health');
+    const data = await res.json();
+    const tabsWrap = document.querySelector('.tabs-list');
+    const driveBtn = document.querySelector('.tab-trigger[data-tab="tab-drive"]');
+    const testsBtn = document.querySelector('.tab-trigger[data-tab="tab-tests"]');
+    if (driveBtn && data.has_flow_trace === false) driveBtn.style.display = 'none';
+    if (testsBtn && data.has_integration_tests === false) testsBtn.style.display = 'none';
+    if (tabsWrap && data.has_flow_trace === false && data.has_integration_tests === false) {
+      tabsWrap.style.display = 'none';
+    }
+    if (data.models_loaded) {
+      healthDot.classList.add('ready');
+      healthText.textContent = 'Models Ready';
+      if (runStatus.textContent === 'Ready' || runStatus.textContent.startsWith('Loading')) {
+        runStatus.textContent = 'Ready';
+      }
+      return;
+    }
+    healthText.textContent = 'Loading Models…';
+  } catch (_) {}
+  setTimeout(pollHealth, 1200);
+}
+pollHealth();
+
+// ==================== SAMPLES & UPLOAD ====================
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const browseBtn = document.getElementById('browseBtn');
+const samplesGrid = document.getElementById('samplesGrid');
+const monitorToggle = document.getElementById('monitorToggle');
+
+browseBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) readFileAndRun(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) readFileAndRun(fileInput.files[0]);
+});
+
+function readFileAndRun(file) {
+  const reader = new FileReader();
+  reader.onload = () => analyzePhoto({ image_base64: reader.result });
+  reader.readAsDataURL(file);
+}
+
+async function loadSamples() {
+  try {
+    const res = await fetch('/api/samples');
+    const data = await res.json();
+    if (!data.samples || !data.samples.length) {
+      samplesGrid.innerHTML = '<div style="grid-column:1/-1;font-size:12.5px;color:var(--muted);">No local samples found — upload any road image above.</div>';
+      return;
+    }
+    samplesGrid.innerHTML = data.samples.map(s => `
+      <div class="sample-card" data-path="${s.path.replace(/"/g, '&quot;')}">
+        <div class="sample-img-wrap"><img src="${s.thumb_b64}" alt="${s.name}" /></div>
+        <div class="sample-name">${s.name}</div>
+      </div>
+    `).join('');
+    samplesGrid.querySelectorAll('.sample-card').forEach(el => {
+      el.addEventListener('click', () => analyzePhoto({ sample_path: el.dataset.path }));
+    });
+  } catch (e) {
+    samplesGrid.innerHTML = '<div style="grid-column:1/-1;font-size:12.5px;color:#f87171;">Sample loader unavailable.</div>';
+  }
+}
+loadSamples();
+
+// ==================== 32-SECOND SHOWCASE PRESENTATION ENGINE ====================
+const STAGE_MS = 4600; // 7 stages × 4.6s = 32.2 seconds total showcase
+let lastResult = null;
+let revealedUpTo = 0;
+let timers = [];
+let clockInterval = null;
+
+const btnAutoPlay = document.getElementById('btnAutoPlay');
+const btnStepNext = document.getElementById('btnStepNext');
+const btnShowAll = document.getElementById('btnShowAll');
+const vflowFill = document.getElementById('vflowFill');
+const railStageBadge = document.getElementById('railStageBadge');
+const timerLabel = document.getElementById('timerLabel');
+
+document.querySelectorAll('.stage-node').forEach(n => {
+  n.addEventListener('click', () => {
+    const s = Number(n.dataset.stage);
+    const panel = document.getElementById(`panel-${s}`);
+    if (panel && panel.classList.contains('visible')) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+});
+
+function badgeCls(v) {
+  const s = String(v).toLowerCase();
+  if (s.includes('normal') || s.includes('within') || s.includes('nominal') || s === 'low' || s === 'l3' || s === 'true' || s === 'passed' || s.includes('engaged')) return 'badge-green';
+  if (s.includes('degraded') || s.includes('near') || s.includes('warning') || s === 'medium' || s === 'l2' || s === 'xfail' || s === 'high') return 'badge-amber';
+  return 'badge-red';
+}
+
+function nodeSeverityCls(stageNum, d) {
+  if (stageNum === 3) return d.stage3.traffic_density_level === 'Congested' ? 'warn' : 'done';
+  if (stageNum === 5) return d.stage5.odd_region === 'outside' ? 'crit' : (d.stage5.odd_region === 'near' ? 'warn' : 'done');
+  if (stageNum === 6) return d.stage6.state === 'Critical' ? 'crit' : (d.stage6.state === 'Warning' ? 'warn' : 'done');
+  if (stageNum === 7) return d.stage7.final_mode === 'Takeover' ? 'crit' : (d.stage7.final_mode === 'Degraded' ? 'warn' : 'done');
+  return 'done';
+}
+
+function clearTimers() {
+  timers.forEach(t => clearTimeout(t));
+  timers = [];
+  if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
+}
+
+function resetStageUI() {
+  clearTimers();
+  revealedUpTo = 0;
+  vflowFill.style.height = '0%';
+  railStageBadge.textContent = '0 / 7';
+  timerLabel.textContent = 'Pipeline Status: Idle';
+  for (let i = 1; i <= 7; i++) {
+    const n = document.querySelector(`.stage-node[data-stage="${i}"]`);
+    n.classList.remove('done', 'warn', 'crit', 'processing');
+    document.getElementById(`nsub-${i}`).textContent = 'Idle';
+    document.getElementById(`panel-${i}`).classList.remove('visible');
+  }
+}
+
+async function analyzePhoto(payload) {
+  resetStageUI();
+  payload.run_monitor = monitorToggle.checked;
+  runStatus.textContent = 'Analyzing…';
+  timerLabel.textContent = 'Computing 7 stages…';
+  document.querySelectorAll('.stage-node').forEach(n => n.classList.add('processing'));
+
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Analysis failed');
+
+    lastResult = data;
+    runStatus.textContent = `Computed in ${data.elapsed_ms} ms`;
+    btnAutoPlay.disabled = false;
+    btnStepNext.disabled = false;
+    btnShowAll.disabled = false;
+
+    startShowcaseAutoPlay();
+  } catch (err) {
+    runStatus.textContent = `Error: ${err.message}`;
+    timerLabel.textContent = 'Error';
+    document.querySelectorAll('.stage-node').forEach(n => n.classList.remove('processing'));
+  }
+}
+
+function setNodeProcessing(stageNum) {
+  const node = document.querySelector(`.stage-node[data-stage="${stageNum}"]`);
+  if (!node) return;
+  node.classList.remove('done', 'warn', 'crit');
+  node.classList.add('processing');
+  document.getElementById(`nsub-${stageNum}`).textContent = 'Processing…';
+  timerLabel.textContent = `Stage ${stageNum}/7 running…`;
+}
+
+function revealStage(stageNum, scrollIntoView = false) {
+  if (!lastResult || stageNum > 7) return;
+  const renderers = [null, renderS1, renderS2, renderS3, renderS4, renderS5, renderS6, renderS7];
+  renderers[stageNum](lastResult);
+
+  const panel = document.getElementById(`panel-${stageNum}`);
+  panel.classList.add('visible');
+
+  const node = document.querySelector(`.stage-node[data-stage="${stageNum}"]`);
+  node.classList.remove('processing');
+  node.classList.add(nodeSeverityCls(stageNum, lastResult));
+
+  const subs = [
+    '',
+    `${lastResult.stage1.original_width}×${lastResult.stage1.original_height}`,
+    `${Object.keys(lastResult.stage2.features_22).length} ODD feats`,
+    lastResult.stage3.traffic_density_level,
+    lastResult.stage4.mu_odd_label,
+    `${lastResult.stage5.odd_region} · ${lastResult.stage5.rss_min_safe_distance_m}m`,
+    lastResult.stage6.state,
+    `${lastResult.stage7.final_mode} (${lastResult.stage7.odd_score})`,
+  ];
+  document.getElementById(`nsub-${stageNum}`).textContent = subs[stageNum];
+  revealedUpTo = Math.max(revealedUpTo, stageNum);
+  railStageBadge.textContent = `${revealedUpTo} / 7`;
+  vflowFill.style.height = `${Math.round((revealedUpTo / 7) * 100)}%`;
+
+  if (scrollIntoView) {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function startShowcaseAutoPlay() {
+  if (!lastResult) return;
+  resetStageUI();
+
+  for (let s = 1; s <= 7; s++) {
+    const procAt = (s - 1) * STAGE_MS;
+    const doneAt = procAt + 1400;
+    timers.push(setTimeout(() => setNodeProcessing(s), procAt));
+    timers.push(setTimeout(() => {
+      revealStage(s, true);
+      if (s === 7) {
+        timerLabel.textContent = 'Pipeline Complete';
+      }
+    }, doneAt));
+  }
+}
+
+btnAutoPlay.addEventListener('click', startShowcaseAutoPlay);
+btnStepNext.addEventListener('click', () => {
+  clearTimers();
+  if (revealedUpTo < 7) {
+    revealStage(revealedUpTo + 1, true);
+    timerLabel.textContent = revealedUpTo === 7 ? 'Pipeline Complete' : `Paused at Stage ${revealedUpTo}/7`;
+  }
+});
+btnShowAll.addEventListener('click', () => {
+  clearTimers();
+  for (let i = 1; i <= 7; i++) revealStage(i, false);
+  timerLabel.textContent = 'All 7 Stages Shown';
+});
+
+// ==================== STAGE RENDERERS ====================
+function renderS1(d) {
+  const s = d.stage1;
+  document.getElementById('panel-1').innerHTML = `
+    <div class="card-header">
+      <div class="stage-head-left">
+        <span class="badge" style="font-family:var(--mono);">STAGE 01</span>
+        <h3 class="card-title">Input Data &amp; Normalization</h3>
+      </div>
+      <span class="badge badge-solid">${s.original_width}×${s.original_height} → ${s.model_input_size[0]}×${s.model_input_size[1]}</span>
+    </div>
+    <div class="card-content" style="display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:center;">
+      <div class="vis-box" onclick="openZoom('${s.preview_b64}', 'Stage 1 — Normalized Model Input (224×224)')">
+        <div class="vis-img-wrap"><img src="${s.preview_b64}" /></div>
+        <div class="vis-cap">Normalized Input (224×224)</div>
+      </div>
+      <div class="odd-items" style="grid-template-columns:repeat(3,1fr);">
+        <div class="odd-kv"><div class="k">Original Size</div><div class="v">${s.original_width}×${s.original_height}</div></div>
+        <div class="odd-kv"><div class="k">Mean Brightness</div><div class="v">${s.mean_brightness} / 255</div></div>
+        <div class="odd-kv"><div class="k">Contrast (σ)</div><div class="v">${s.contrast_std}</div></div>
+      </div>
+    </div>`;
+}
+
+const SEG_COLORS = {
+  "Drivable Road": "#22c55e",
+  "Non-Drivable Area": "#f59e0b",
+  "Living Things": "#ef4444",
+  "Vehicles": "#3b82f6",
+  "Roadside Objects": "#71717a",
+  "Far Objects": "#a1a1aa",
+  "Sky": "#38bdf8",
+  "Unlabeled": "#18181b",
+};
+
+function renderS2(d) {
+  const s = d.stage2;
+  const f = s.features_22;
+  const groups = [
+    {
+      title: "Traffic & Indian Road Agents",
+      keys: ["vehicle_count", "num_two_wheelers", "num_pedestrians", "num_animals", "num_autorickshaws", "traffic_density"],
+    },
+    {
+      title: "Distances & Detection Confidence",
+      keys: ["object_presence", "object_distance", "lead_vehicle_distance", "detection_confidence", "scene_complexity"],
+    },
+    {
+      title: "Drivable Road & Surface Geometry",
+      keys: ["drivable_area", "road_end_distance", "non_drivable_area_score", "non_drivable_area_distance", "pothole_heuristic_score", "pothole_heuristic_count"],
+    },
+    {
+      title: "Environment, Visibility & Quality",
+      keys: ["living_things_score", "brightness", "visibility", "wetness", "road_quality"],
+    },
+  ];
+
+  const segBar = Object.entries(s.class_breakdown_pct).map(([k, pct]) =>
+    `<div style="width:${pct}%;background:${SEG_COLORS[k] || '#a1a1aa'}" title="${k}: ${pct}%"></div>`
+  ).join('');
+  const legendChips = Object.entries(s.class_breakdown_pct).map(([k, pct]) =>
+    `<span class="legend-chip"><span class="swatch" style="background:${SEG_COLORS[k] || '#a1a1aa'}"></span>${k}: <b>${pct}%</b></span>`
+  ).join('');
+
+  const groupsHtml = groups.map(g => `
+    <div class="odd-group">
+      <div class="odd-group-title">${g.title}</div>
+      <div class="odd-items">
+        ${g.keys.map(k => `<div class="odd-kv"><div class="k">${k}</div><div class="v">${f[k] ?? '—'}</div></div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  const detTable = s.detections.length
+    ? `<div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Detected Object</th><th>Confidence</th><th>Estimated Distance</th></tr></thead><tbody>` +
+      s.detections.map(x => `<tr><td><b>${x.class}</b></td><td style="font-family:var(--mono)">${(x.confidence * 100).toFixed(1)}%</td><td style="font-family:var(--mono)">${x.est_distance_m} m</td></tr>`).join('') +
+      `</tbody></table></div>`
+    : `<p style="font-size:12.5px;color:var(--muted);margin-top:12px;">Zero objects above confidence threshold (handled safely by empty-road guard).</p>`;
+
+  document.getElementById('panel-2').innerHTML = `
+    <div class="card-header">
+      <div class="stage-head-left">
+        <span class="badge" style="font-family:var(--mono);">STAGE 02</span>
+        <h3 class="card-title">Perception Layer &amp; 22 ODD Parameters</h3>
+      </div>
+      <span class="badge badge-solid">Fused Confidence: ${(s.fused_confidence * 100).toFixed(1)}%</span>
+    </div>
+    <div class="card-content">
+      <div class="triad-grid">
+        <div class="vis-box" onclick="openZoom('${d.stage1.preview_b64}', '1. Raw Camera Frame')">
+          <div class="vis-img-wrap"><img src="${d.stage1.preview_b64}" /></div>
+          <div class="vis-cap">1. Raw Camera Frame</div>
+        </div>
+        <div class="vis-box" onclick="openZoom('${s.segnet_overlay_b64}', '2. SegNet 8-Class Semantic Segmentation')">
+          <div class="vis-img-wrap"><img src="${s.segnet_overlay_b64}" /></div>
+          <div class="vis-cap">2. SegNet 8-Class Mask</div>
+        </div>
+        <div class="vis-box" onclick="openZoom('${s.detection_overlay_b64}', '3. YOLOv8 Detections (${s.detections.length})')">
+          <div class="vis-img-wrap"><img src="${s.detection_overlay_b64}" /></div>
+          <div class="vis-cap">3. YOLOv8 Detections (${s.detections.length})</div>
+        </div>
+      </div>
+      <div class="seg-bar">${segBar}</div>
+      <div class="legend-chips">${legendChips}</div>
+      <div style="margin-top:16px;font-size:13px;font-weight:600;">Extracted 22-Dimensional ODD Feature Vector</div>
+      <div class="odd22-groups">${groupsHtml}</div>
+      ${detTable}
+    </div>`;
+}
+
+function animateMeters(container) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    container.querySelectorAll('.meter-fill[data-target]').forEach(el => {
+      el.style.width = el.dataset.target;
+    });
+  }));
+}
+
+function renderS3(d) {
+  const s = d.stage3;
+  const pct = Math.min(100, Math.round((s.vehicle_area_ratio / (s.thresholds.high_congested || 1)) * 100));
+  const p3 = document.getElementById('panel-3');
+  p3.innerHTML = `
+    <div class="card-header">
+      <div class="stage-head-left">
+        <span class="badge" style="font-family:var(--mono);">STAGE 03</span>
+        <h3 class="card-title">Traffic Density</h3>
+      </div>
+      <span class="badge ${badgeCls(s.traffic_density_level)}">${s.traffic_density_level}</span>
+    </div>
+    <div class="card-content">
+      <div class="meter">
+        <div class="meter-top"><span>Vehicle-to-Area Ratio</span><span style="font-family:var(--mono)">${s.vehicle_area_ratio}</span></div>
+        <div class="meter-bg"><div class="meter-fill" style="width:0%" data-target="${pct}%"></div></div>
+      </div>
+      <div class="odd-items" style="margin-top:12px;">
+        <div class="odd-kv"><div class="k">Confident Agents</div><div class="v">${s.confident_object_count}</div></div>
+        <div class="odd-kv"><div class="k">Cutoffs (L/M/H)</div><div class="v" style="font-size:11.5px;">${s.thresholds.low_medium} / ${s.thresholds.medium_high} / ${s.thresholds.high_congested}</div></div>
+      </div>
+    </div>`;
+  animateMeters(p3);
+}
+
+function renderS4(d) {
+  const s = d.stage4;
+  const bars = Object.entries(s.memberships).map(([k, v]) => `
+    <div class="meter">
+      <div class="meter-top"><span>${k}</span><span style="font-family:var(--mono)">${(v * 100).toFixed(1)}%</span></div>
+      <div class="meter-bg"><div class="meter-fill" style="width:0%" data-target="${(v * 100).toFixed(1)}%"></div></div>
+    </div>`).join('');
+  const p4 = document.getElementById('panel-4');
+  p4.innerHTML = `
+    <div class="card-header">
+      <div class="stage-head-left">
+        <span class="badge" style="font-family:var(--mono);">STAGE 04</span>
+        <h3 class="card-title">Fuzzy Scenario</h3>
+      </div>
+      <span class="badge badge-solid">${s.scenario_label}</span>
+    </div>
+    <div class="card-content">
+      <div class="odd-items" style="margin-bottom:10px;">
+        <div class="odd-kv"><div class="k">Defuzzified μ_ODD</div><div class="v">${s.mu_odd_label}</div></div>
+        <div class="odd-kv"><div class="k">Wetness Proxy</div><div class="v">${s.wetness_proxy}</div></div>
+      </div>
+      ${bars}
+    </div>`;
+  animateMeters(p4);
+}
+
+function renderS5(d) {
+  const s = d.stage5;
+  document.getElementById('panel-5').innerHTML = `
+    <div class="card-header">
+      <div class="stage-head-left">
+        <span class="badge" style="font-family:var(--mono);">STAGE 05</span>
+        <h3 class="card-title">Copula ODD &amp; RSS Safety</h3>
+      </div>
+      <span class="badge ${badgeCls(s.odd_region)}">${s.odd_region.toUpperCase()} ODD</span>
+    </div>
+    <div class="card-content">
+      <div class="odd-items">
+        <div class="odd-kv"><div class="k">Copula Density</div><div class="v">${s.copula_density}</div></div>
+        <div class="odd-kv"><div class="k">RSS Min Safe Dist</div><div class="v">${s.rss_min_safe_distance_m} m</div></div>
+        <div class="odd-kv"><div class="k">Lead Vehicle Gap</div><div class="v">${s.lead_vehicle_distance_m > 0 ? s.lead_vehicle_distance_m + ' m' : 'Clear'}</div></div>
+        <div class="odd-kv"><div class="k">RSS Check</div><div class="v"><span class="badge ${badgeCls(s.rss_safe)}">${s.rss_safe ? 'SAFE' : 'UNSAFE'}</span></div></div>
+      </div>
+    </div>`;
+}
+
+function renderS6(d) {
+  const s = d.stage6;
+  const rows = s.checks.length
+    ? `<div class="table-wrap"><table><thead><tr><th>Check</th><th>Mask IoU</th><th>Conf. Drop</th><th>Result</th></tr></thead><tbody>` +
+      s.checks.map((c, i) => `<tr><td>#${i+1}</td><td style="font-family:var(--mono)">${c.mask_iou}</td><td style="font-family:var(--mono)">${c.confidence_drop}</td><td><span class="badge ${c.is_bad ? 'badge-red' : 'badge-green'}">${c.is_bad ? 'Degraded' : 'OK'}</span></td></tr>`).join('') +
+      `</tbody></table></div>`
+    : `<p style="font-size:12.5px;color:var(--muted);">Monitoring skipped in fast mode.</p>`;
+  document.getElementById('panel-6').innerHTML = `
+    <div class="card-header">
+      <div class="stage-head-left">
+        <span class="badge" style="font-family:var(--mono);">STAGE 06</span>
+        <h3 class="card-title">Performance Monitor</h3>
+      </div>
+      <span class="badge ${badgeCls(s.state)}">${s.state}</span>
+    </div>
+    <div class="card-content">${rows}</div>`;
+}
+
+function renderS7(d) {
+  const s = d.stage7;
+  const r = 72;
+  const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - Math.max(0, Math.min(100, s.odd_score)) / 100);
+  const gaugeColor = s.odd_score >= 70 ? '#34d399' : (s.odd_score >= 40 ? '#fbbf24' : '#f87171');
+
+  const saeOrder = ["ADS Engaged", "ODD Exit Warning", "Request to Intervene", "Fallback Active", "Minimal Risk Condition", "Driver Performing DDT"];
+  const saeHtml = saeOrder.map((st, idx) => `
+    <span class="sae-node ${s.ads_state === st ? 'active' : ''}">${st}</span>
+    ${idx < saeOrder.length - 1 ? '<span class="sae-arrow">→</span>' : ''}
+  `).join('');
+
+  const probsHtml = Object.entries(s.class_probabilities).map(([k, v]) => `
+    <div class="meter">
+      <div class="meter-top"><span>RF P(${k})</span><span style="font-family:var(--mono)">${(v * 100).toFixed(1)}%</span></div>
+      <div class="meter-bg"><div class="meter-fill" style="width:0%" data-target="${(v * 100).toFixed(1)}%"></div></div>
+    </div>`).join('');
+
+  const p7 = document.getElementById('panel-7');
+  p7.innerHTML = `
+    <div class="card-header">
+      <div class="stage-head-left">
+        <span class="badge" style="font-family:var(--mono);">STAGE 07</span>
+        <h3 class="card-title">Final Decision System &amp; EcoFusion Gate</h3>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="badge ${badgeCls(s.automation_level)}">${s.automation_level}</span>
+        <span class="badge ${badgeCls(s.final_mode)}">FINAL MODE: ${s.final_mode.toUpperCase()}</span>
+      </div>
+    </div>
+    <div class="card-content">
+      <div class="decision-grid">
+        <div class="gauge-wrap">
+          <svg width="184" height="184" viewBox="0 0 184 184">
+            <circle cx="92" cy="92" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="12"/>
+            <circle id="s7GaugeArc" cx="92" cy="92" r="${r}" fill="none" stroke="${gaugeColor}" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ}"
+              transform="rotate(-90 92 92)" style="transition: stroke-dashoffset 1.7s ease-in-out;"/>
+          </svg>
+          <div class="gauge-text">
+            <div id="s7GaugeVal" class="gauge-val" style="color:${gaugeColor}">0.0</div>
+            <div class="gauge-lbl">ODD Readiness</div>
+          </div>
+        </div>
+        <div>
+          <div class="odd-items" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+            <div class="odd-kv"><div class="k">RF Classifier</div><div class="v" style="font-size:12px;">${s.base_classifier_mode}</div></div>
+            <div class="odd-kv"><div class="k">Rule assign_mode</div><div class="v">${s.rule_base_mode || '—'}</div></div>
+            <div class="odd-kv"><div class="k">EcoFusion Joint Loss</div><div class="v">${s.ecofusion_energy_cost}</div></div>
+            <div class="odd-kv" style="grid-column:span 2;"><div class="k">EcoFusion Selected Streams</div><div class="v" style="font-size:12px;">${s.ecofusion_selected_branches.join(', ')}</div></div>
+            <div class="odd-kv"><div class="k">SAE Level</div><div class="v" style="font-size:11.5px;">${s.sae_level}</div></div>
+          </div>
+          ${probsHtml}
+        </div>
+      </div>
+      <div style="margin-top:16px;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;">SAE J3016 ADSStateMachine Engagement State</div>
+      <div class="sae-strip">${saeHtml}</div>
+    </div>`;
+
+  // Animate circular arc + numeric readout from 0 -> odd_score with ease-in-out
+  animateMeters(p7);
+  const arcEl = document.getElementById('s7GaugeArc');
+  const valEl = document.getElementById('s7GaugeVal');
+  const targetVal = Number(s.odd_score) || 0;
+  const durationMs = 1700;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (arcEl) arcEl.style.strokeDashoffset = String(offset);
+    const startTs = performance.now();
+    const tickVal = (now) => {
+      const t = Math.min(1, (now - startTs) / durationMs);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      if (valEl) valEl.textContent = (targetVal * eased).toFixed(1);
+      if (t < 1) requestAnimationFrame(tickVal);
+      else if (valEl) valEl.textContent = Number(s.odd_score).toFixed(1);
+    };
+    requestAnimationFrame(tickVal);
+  }));
+}
+
+// ==================== TAB 2: FLOW TRACE & DRIVE ====================
+let flowLoaded = false;
+let flowData = null;
+let driveTimer = null;
+
+async function loadFlowTrace() {
+  flowLoaded = true;
+  const listEl = document.getElementById('scenarioList');
+  const boxEl = document.getElementById('scenarioTraceBox');
+  try {
+    const res = await fetch('/api/flow-trace');
+    flowData = await res.json();
+    listEl.innerHTML = flowData.scenarios.map((sc, idx) => `
+      <button class="sc-btn ${idx === 0 ? 'active' : ''}" data-idx="${idx}">
+        <span style="font-size:12.5px;font-weight:500;">${sc.name}</span>
+        <span class="badge ${badgeCls(sc.final_mode)}">${sc.final_mode}</span>
+      </button>
+    `).join('');
+    const showScenario = (idx) => {
+      listEl.querySelectorAll('.sc-btn').forEach(b => b.classList.remove('active'));
+      listEl.querySelector(`.sc-btn[data-idx="${idx}"]`).classList.add('active');
+      const sc = flowData.scenarios[idx];
+      boxEl.textContent = sc.log.join('\n');
+    };
+    listEl.querySelectorAll('.sc-btn').forEach(b => b.addEventListener('click', () => showScenario(Number(b.dataset.idx))));
+    showScenario(0);
+    renderDriveTable(-1);
+  } catch (e) {
+    boxEl.textContent = 'Failed to load flow trace: ' + e.message;
+  }
+}
+
+function renderDriveTable(activeTick) {
+  if (!flowData) return;
+  const tbody = document.querySelector('#driveTable tbody');
+  tbody.innerHTML = flowData.drive.map((r, i) => `
+    <tr class="${i === activeTick ? 'active-row' : ''}">
+      <td style="font-family:var(--mono)">${r.tick}</td>
+      <td style="font-family:var(--mono)">#${r.scenario}</td>
+      <td>${r.base}</td>
+      <td>${r.region}</td>
+      <td>${r.monitor}</td>
+      <td><span class="badge ${badgeCls(r.FINAL)}">${r.FINAL}</span></td>
+      <td><span class="badge ${badgeCls(r.ADS_state)}">${r.ADS_state}</span></td>
+      <td style="font-family:var(--mono)">${r['v_ego(m/s)']}</td>
+      <td style="font-family:var(--mono)">${r['RSS_d_min(m)']}</td>
+    </tr>
+  `).join('');
+
+  const curState = activeTick >= 0 ? flowData.drive[activeTick].ADS_state : '';
+  const saeOrder = ["ADS Engaged", "ODD Exit Warning", "Request to Intervene", "Fallback Active", "Minimal Risk Condition", "Driver Performing DDT"];
+  document.getElementById('driveSaeStrip').innerHTML = saeOrder.map((st, idx) => `
+    <span class="sae-node ${curState === st ? 'active' : ''}">${st}</span>
+    ${idx < saeOrder.length - 1 ? '<span class="sae-arrow">→</span>' : ''}
+  `).join('');
+}
+
+document.getElementById('btnPlayDrive').addEventListener('click', () => {
+  if (!flowData) return;
+  if (driveTimer) clearInterval(driveTimer);
+  let t = 0;
+  renderDriveTable(t);
+  driveTimer = setInterval(() => {
+    t++;
+    if (t >= flowData.drive.length) { clearInterval(driveTimer); driveTimer = null; return; }
+    renderDriveTable(t);
+  }, 1400);
+});
+document.getElementById('btnResetDrive').addEventListener('click', () => {
+  if (driveTimer) { clearInterval(driveTimer); driveTimer = null; }
+  renderDriveTable(-1);
+});
+
+// ==================== TAB 3: INTEGRATION TESTS ====================
+let testsLoaded = false;
+async function runIntegrationTests() {
+  testsLoaded = true;
+  const rawBox = document.getElementById('pytestRawBox');
+  const tbody = document.querySelector('#testsTable tbody');
+  rawBox.textContent = 'Running pytest tests/integration -v…';
+  try {
+    const res = await fetch('/api/tests');
+    const d = await res.json();
+    document.getElementById('tPassed').textContent = d.counts.passed;
+    document.getElementById('tFailed').textContent = d.counts.failed;
+    document.getElementById('tXfail').textContent = d.counts.xfail;
+    document.getElementById('tTotal').textContent = d.counts.total;
+    tbody.innerHTML = d.cases.map(c => `
+      <tr>
+        <td style="font-family:var(--mono);font-size:12px;">${c.name}</td>
+        <td><span class="badge ${badgeCls(c.status)}">${c.status}</span></td>
+      </tr>
+    `).join('');
+    rawBox.textContent = d.raw_output;
+  } catch (e) {
+    rawBox.textContent = 'Error running tests: ' + e.message;
+  }
+}
+document.getElementById('btnRunTests').addEventListener('click', runIntegrationTests);
+</script>
+</body>
+</html>
