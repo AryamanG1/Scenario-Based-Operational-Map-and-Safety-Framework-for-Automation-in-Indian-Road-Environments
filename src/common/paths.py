@@ -119,6 +119,7 @@ SEGNET_COMBINED_CHECKPOINT = os.path.join(MODELS_DIR, "segnet_combined_lite_20k.
 DASHBOARD_DIR = os.path.join(PROJECT_ROOT, "dashboard")
 PIPELINE_STATS_JS = os.path.join(DASHBOARD_DIR, "pipeline_stats.js")
 DASHBOARD_CARLA_LIVE_JS = os.path.join(DASHBOARD_DIR, "carla_live.js")
+DASHBOARD_ODD_RULES_JS = os.path.join(DASHBOARD_DIR, "odd_rules.js")
 
 CONFIGS_DIR = os.path.join(PROJECT_ROOT, "configs")
 CARLA_CONFIG_JSON = os.path.join(CONFIGS_DIR, "carla_config.json")

@@ -2,9 +2,9 @@
 const PIPELINE_STATS = {
   "num_scenes": 1402,
   "final_mode_counts": {
-    "Takeover": 1062,
-    "Degraded": 339,
-    "Normal": 1
+    "Degraded": 843,
+    "Takeover": 435,
+    "Normal": 124
   },
   "automation_level_counts": {
     "L2": 1373,
@@ -28,5 +28,5 @@ const PIPELINE_STATS = {
     "Congested": 265
   },
   "mean_odd_score": 51.621451646251245,
-  "fraction_automation_feasible": 0.24251069900142652
+  "fraction_automation_feasible": 0.6897289586305279
 };

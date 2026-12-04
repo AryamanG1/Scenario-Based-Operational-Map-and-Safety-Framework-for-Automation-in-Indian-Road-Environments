@@ -62,7 +62,7 @@ from src.decision.ecofusion_gate import (
     profile_branch_latencies,
     run_ecofusion_gate,
 )
-from src.decision.feasibility_map import build_feasibility_map, export_pipeline_stats_js
+from src.decision.feasibility_map import build_feasibility_map, export_odd_rules_js, export_pipeline_stats_js
 from src.perception.feature_extraction import (
     DEFAULT_FEATURE_BATCH_SIZE,
     DEFAULT_NUM_WORKERS,
@@ -129,6 +129,7 @@ from src.common.paths import (
     ODD_MODE_THRESHOLDS_JSON,
     ODD_COPULA_PATH,
     PIPELINE_STATS_JS,
+    DASHBOARD_ODD_RULES_JS,
     SEGNET_CHECKPOINT,
     SEGNET_COMBINED_CHECKPOINT,
     SEGNET_IDD20K_CHECKPOINT,
@@ -585,6 +586,8 @@ def main() -> None:
     feasibility_df.to_csv(FEASIBILITY_MAP_CSV, index=False)
     export_pipeline_stats_js(feasibility_df, PIPELINE_STATS_JS)
     print(f"Wrote dashboard pipeline stats -> '{PIPELINE_STATS_JS}'")
+    export_odd_rules_js(features_df, feature_scaler, mode_thresholds, DASHBOARD_ODD_RULES_JS)
+    print(f"Wrote dashboard ODD rules -> '{DASHBOARD_ODD_RULES_JS}'")
     print(feasibility_df["final_mode"].value_counts())
 
     if args.carla:
